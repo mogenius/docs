@@ -1,31 +1,123 @@
 ---
 title: Platform Config
-description: Define and manage a cluster's platform tool stack declaratively through GitOps.
+description: Set up and manage a cluster's platform tool stack declaratively through Git.
 ---
 
-The Platform Config is a declarative definition of your cluster's platform tool stack — the baseline components that every workload on the cluster relies on, such as GitOps, ingress, certificates, monitoring, and secrets. It lives in a Git repository as a single `PlatformConfig` resource, and mogenius keeps the cluster in sync with it through GitOps. Instead of installing and wiring these components by hand, you describe the tool stack you want and the operator reconciles the cluster to match.
+The Platform Config describes a cluster's platform tool stack — the shared components every workload relies on, such as GitOps, ingress, certificates, monitoring, and secrets. It is a single `PlatformConfig` resource stored as `platformconfig.yaml` in a Git repository. You declare which components you want; the mogenius operator installs them and keeps the cluster in sync.
+
+## How it works
+
+1. **Git is the source of truth.** The Platform Config lives in a repository you own. Every change, whether made in the mogenius UI or committed by hand, goes through Git.
+2. **A GitOps engine syncs it.** Flux or Argo CD applies `platformconfig.yaml` to the cluster.
+3. **The operator reconciles it.** For each enabled component, the operator installs the Helm chart with tested default values and keeps it running.
+
+Changes made directly in the cluster are reverted on the next sync, so always edit through Git or the mogenius UI.
+
+## Prerequisites
+
+- A cluster connected to mogenius with the [mogenius operator](/cluster-management/installing-the-mogenius-operator) installed.
+- A Git repository on GitHub, GitLab, Gitea, or Bitbucket (Cloud, or Data Center 9.3 and later). An empty repository works.
+- For mogenius to commit for you: an access token with read and write access to the repository. For a private repository the engine needs it to read as well.
+
+## Set up the Platform Config
+
+You can set up the Platform Config while connecting a new cluster (choose **Bootstrap platform**) or later from **Cluster → Settings → General → Platform config → Link a repository**. Both open the same setup.
+
+<Steps>
+  <Step title="Choose the repository">
+    Enter the **Repository clone URL**, the **Branch**, and the **Directory**. The config is stored at `<directory>/platformconfig.yaml`. mogenius checks the repository right away: it creates a missing branch on request, and it creates the directory together with the config.
+
+    Choose how mogenius writes changes: **Commit directly to the branch** or **Open a pull request**.
+  </Step>
+  <Step title="Add an access token">
+    Paste a personal access token with read and write access. The token is stored as a Secret in your cluster, not on the mogenius platform. The provider is derived from the URL; set it explicitly for self-hosted Git servers.
+
+    You can skip the token for a public repository you commit to yourself, and add one later.
+  </Step>
+  <Step title="Pick the GitOps engine">
+    Choose **Flux** (default, controllers only) or **Argo CD** (includes a web UI). A cluster runs one engine. If Flux or Argo CD already runs on the cluster, mogenius uses that installation as it is and installs nothing next to it.
+  </Step>
+  <Step title="Select components">
+    Toggle the components you want to start with. external-dns, external-secrets, and Agent Sandboxes need a few settings first — enable them in the settings after connecting.
+  </Step>
+  <Step title="Connect">
+    Click **Connect repository**. mogenius stores the token, commits the Platform Config to the repository, and links the repository to the cluster. If the repository already contains a `platformconfig.yaml`, mogenius keeps it as it is.
+
+    In pull request mode, merge the pull request so the engine can pick up the config. The operator then installs the engine and the selected components. Follow the progress under **Settings → General**.
+  </Step>
+</Steps>
+
+## Work with the Platform Config
+
+Open **Cluster → Settings → General → Platform config**.
+
+### Edit
+
+The editor shows component toggles next to the YAML of `platformconfig.yaml`; both stay in sync. Some components have a short form for their key settings (for example a ClusterIssuer for cert-manager). Everything else, such as patches or chart overrides, you edit in the YAML.
+
+Every edit is validated against the `PlatformConfig` schema as you type. A config with schema errors cannot be saved.
+
+### Save
+
+Add an optional commit message, choose **Commit directly** or **Open a pull request**, and click **Commit to git**. The commit is authored by your mogenius user. With a pull request, the change takes effect once it is merged.
+
+If the file changed in Git since you loaded it, mogenius writes nothing and asks you to reload — no one's change is overwritten.
+
+Without a write token, mogenius shows the config for you to copy and commit yourself. Use **Store a token** to let mogenius commit from then on. To replace the token later, use **Replace git write token** in the Danger Zone.
+
+### Track the status
+
+The status bar shows whether the cluster matches Git:
+
+- **In sync with git** — the cluster runs the config from the repository.
+- **Not yet synced** — Git has a newer version; the engine applies it on its next sync. Use the sync button to apply it right away.
+- **Written by mogenius** — the config has not been synced from the repository yet.
+- **File deleted in git** — the cluster keeps running the last synced version until you restore the file or link a repository again.
+
+It also shows the engine with its version, the applied Git revision, and the enabled components.
 
 ## Components
 
-The Platform Config bundles the platform components you can enable and configure:
+- **GitOps engine** — `gitOps.fluxcd` or `gitOps.argocd`, plus the `repositories` it syncs. See [GitOps](/cluster-management/gitops/overview).
+- **Traefik** (`traefik`) — ingress controller. Set service annotations, for example for your load balancer.
+- **cert-manager** (`certManager`) — TLS certificates via Let's Encrypt. Define `clusterIssuers` and `issuers`.
+- **external-dns** (`externalDns`) — DNS records for your services. Requires a `provider` (for example `cloudflare`), the `domainFilters` it manages, and an `externalSecret` pointing to the provider's API token in your vault.
+- **external-secrets** (`externalSecretsOperator`) — syncs secrets from an external vault. Requires at least one entry in `vaults`: the provider `type` (for example `onepassword`) and its settings, as you would write them in a SecretStore.
+- **kube-prometheus-stack** (`kubePrometheusStack`) — Prometheus, Grafana, and Alertmanager. Also powers mogenius notifications.
+- **Alloy** (`alloy`) — collects logs and metrics.
+- **Loki** (`loki`) — log storage on the cluster.
+- **Renovate operator** (`renovateOperator`) — automated dependency updates for your repositories.
+- **Agent Sandboxes** (`agentSandboxes`) — isolated environments for AI agents. See [Enable Agent Sandbox](/agent-sandbox/enable).
 
-- **GitOps engine** — keeps the cluster in sync with Git. Choose **Argo CD** (`gitOps.argocd`) or **Flux** (`gitOps.fluxcd`) — a cluster runs one engine — and configure the `repositories` it watches. See [GitOps](/cluster-management/gitops/overview) for how the two engines differ.
-- **kube-prometheus-stack** — metrics and dashboards with Prometheus, Grafana, and Alertmanager. Adjust individual charts through patches.
-- **Alloy** — collects logs and metrics from the cluster.
-- **Loki** — persistent log storage. Optional, disabled by default; enable it when you want logs retained on the cluster.
-- **Renovate operator** — automated dependency updates for your platform components.
-- **Traefik** — the ingress controller. Set service annotations, for example load-balancer provider annotations.
-- **external-dns** — automated DNS record management. Choose the provider (for example Cloudflare), reference the API-token secret, and set the domains it manages via `domainFilters`.
-- **cert-manager** — TLS certificates via Let's Encrypt. Define your `clusterIssuers` and `issuers`.
-- **external-secrets** — pulls secrets from an external vault. Configure the `vaults` to connect (for example 1Password).
+Set up external-secrets before external-dns: the DNS provider token is read from one of its vaults.
 
-## Managing the Platform Config
+### Enable and remove components
 
-You edit the Platform Config in the mogenius UI under **Cluster → Settings → Platform config**. Every change you save is written back to the Git repository, and the GitOps engine applies it to the cluster — so Git always reflects the current state of your platform.
+- `enabled: true` installs a component.
+- `enabled: false` uninstalls it.
+- A component without a block in the file is left as it is. This protects running components when a file is renamed or moved by mistake.
+
+### Customize a component
+
+Every component starts from mogenius defaults, maintained in [platform-defaults](https://github.com/mogenius/platform-defaults). To adjust them:
+
+- **Patches** — reference a `PlatformPatch` resource under `patches`. Its `valuesObject` is merged into the chart values, and its `extraObjects` are applied as additional Kubernetes resources.
+- **Chart** — pin a chart `version` or point to a mirror `repository` under `chart`.
+- **Defaults version** — `platformVersion` selects the version of the defaults (`main` follows the latest).
+
+```yaml
+apiVersion: mogenius.com/v1alpha1
+kind: PlatformPatch
+metadata:
+  name: grafana
+spec:
+  valuesObject:
+    grafana:
+      persistence:
+        enabled: true
+```
 
 ## Example
-
-A `PlatformConfig` is a Kubernetes resource. Here is a shortened example with a few components enabled:
 
 ```yaml
 apiVersion: mogenius.com/v1alpha1
@@ -36,14 +128,16 @@ spec:
   platformVersion: main
 
   gitOps:
-    argocd:            # or: fluxcd (a cluster runs one engine)
+    fluxcd:                   # or: argocd
       enabled: true
-    repositories: []
-
-  kubePrometheusStack:
-    enabled: true
-    patches:
-      - name: grafana
+    repositories:
+      - name: platform
+        type: platform
+        url: https://github.com/acme/platform.git
+        revision: main
+        path: platform
+        write:
+          mode: PULL_REQUEST  # or: DIRECT_COMMIT
 
   traefik:
     enabled: true
@@ -57,11 +151,36 @@ spec:
           - http01:
               ingress:
                 class: traefik
+
+  externalSecretsOperator:
+    enabled: true
+    vaults:
+      - name: onepassword
+        type: onepassword     # provider name as in an External Secrets SecretStore
+        provider: {}          # that provider's settings, as in a SecretStore
+
+  externalDns:
+    enabled: true
+    provider: cloudflare
+    domainFilters:
+      - example.com
+    externalSecret:
+      path: cloudflare        # item in the vault holding the API token
+
+  kubePrometheusStack:
+    enabled: true
+    patches:
+      - name: grafana
 ```
+
+## Troubleshooting
+
+- **Config is in Git but not in the cluster** — in pull request mode, check that the pull request is merged. Then use the sync button or check the engine's Kustomization (Flux) or Application (Argo CD) named `platform` on the [GitOps](/cluster-management/gitops/overview) page.
+- **mogenius cannot commit** — store a write token, or check that the token still has write access. If `write.enabled: false` is set for the repository, commit by hand.
+- **The provider rejects the token** — check the token's scopes. Bitbucket tokens use the username `x-token-auth`.
+- **A component does not come up** — open the component's HelmRelease (Flux) or Application (Argo CD) on the GitOps page. Its status shows why the chart failed.
 
 ## Platform Config vs. Blueprints
 
-Platform Config and [Blueprints](/deploying-applications/blueprints) serve two distinct roles:
-
 - **Platform Config** manages the **platform** — the shared tool stack of a cluster. This is the admin's job.
-- **Blueprints** create **applications** on top of that platform. This is what the user does.
+- **[Blueprints](/deploying-applications/blueprints)** create **applications** on top of that platform. This is what users do.

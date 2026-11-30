@@ -28,17 +28,12 @@ In your organization open "Clusters" and select "Add cluster." Enter a display n
 
 ## Set up your platform tool stack (optional)
 
-During onboarding you can optionally set up a [Platform Config](/cluster-management/platform-config) — a declarative tool stack (GitOps, ingress, certificates, monitoring, secrets, and more) that the operator installs and keeps in sync for you:
+When you add a cluster, choose how to set it up:
 
-1. Connect a Git repository for the Platform Config.
-2. Configure the components you want. If the repository has no Platform Config yet, mogenius loads a default for you to adjust; if one already exists, it is loaded so you can edit it.
-3. Save. mogenius commits the `platformconfig.yaml` to the repository (directly or as a pull request).
+- **Bootstrap platform** — after installing the operator, you link a Git repository, pick Flux or Argo CD, and select platform components (GitOps, ingress, certificates, monitoring, secrets, and more). mogenius commits them as a [Platform Config](/cluster-management/platform-config), and the operator installs and keeps them in sync.
+- **Cluster only** — connect the cluster with just the operator. You can bootstrap the platform later from the cluster settings.
 
-Once the operator is installed (next step), it installs the GitOps engine, which syncs the Platform Config to the cluster; the operator then reconciles it and creates the configured components.
-
-<Note>
-  This step is optional. You can also connect a cluster with just the operator and add a Platform Config later. See [Platform Config](/cluster-management/platform-config) for the full component catalog and how to manage it.
-</Note>
+See [Set up the Platform Config](/cluster-management/platform-config#set-up-the-platform-config) for the individual steps.
 
 ## Install the operator
 

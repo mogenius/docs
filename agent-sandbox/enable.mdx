@@ -13,7 +13,7 @@ Agent Sandbox is enabled per cluster as a component of the [Platform Config](/cl
 
 ## Enable the component
 
-Edit the Platform Config in the UI under **Cluster → Settings → Platform config** and enable **Agent Sandboxes**. The component exposes a small inline form:
+Edit the Platform Config in the UI under **Cluster → Settings → General → Platform config** and enable **Agent Sandboxes**. The component exposes a small inline form:
 
 - **Namespace** — the namespace sandboxes run in (default `agent-sandbox`).
 - **Managed network policy** — when on, the operator maintains a default-deny egress `NetworkPolicy` for the sandbox namespace, so sandboxes only reach what you explicitly allow.
