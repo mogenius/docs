@@ -23,7 +23,7 @@ In your DNS settings, create two records of type A:
 |A|*.yourdomain.com|LOADBALANCER_IP|
 
 ## Platform config
-Under **Settings → Platform config** you can view and edit your cluster's [Platform Config](/cluster-management/platform-config) — the declarative tool stack (GitOps, ingress, certificates, monitoring, secrets, and more) that the operator keeps in sync. Every change you save is written back to the connected Git repository, and the GitOps engine applies it to the cluster.
+Under **Settings → General → Platform config** you can view and edit your cluster's [Platform Config](/cluster-management/platform-config) — the declarative tool stack (GitOps, ingress, certificates, monitoring, secrets, and more) that the operator keeps in sync. Every change you save is written back to the connected Git repository, and the GitOps engine applies it to the cluster. If no repository is linked yet, set one up there with **Link a repository**.
 
 ## Blueprints
 To create applications and services on your cluster from pre-configured Helm charts, use [Blueprints](/deploying-applications/blueprints). Blueprints provide sensible defaults that you can review and customize before deploying, and support optional GitOps integration.
