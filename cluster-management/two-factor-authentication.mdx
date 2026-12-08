@@ -1,0 +1,51 @@
+---
+title: "Two-Factor Authentication"
+description: "Protect your mogenius account with a code from your authenticator app, and recover access when you lose your phone"
+---
+
+Every mogenius account that signs in with email and password uses two-factor authentication. After your password, mogenius asks for a 6-digit code from your authenticator app.
+
+When you sign in with a social login (GitHub, GitLab, Google, Microsoft) or your organization's [SSO](/cluster-management/single-sign-on), your identity provider protects the sign-in and mogenius asks for no code.
+
+## Set up your authenticator app
+
+You set up two-factor authentication at your first sign-in with email and password. It takes three steps:
+
+1. **Scan the QR code** with an authenticator app such as Google Authenticator, Microsoft Authenticator, 1Password, or Bitwarden. If you can't scan it, enter the key shown below the code manually.
+2. **Enter the code** your app shows for mogenius to confirm the setup.
+3. **Save your recovery codes.** They are shown only once. Store them somewhere safe, for example in your password manager.
+
+After the setup you are signed in.
+
+## Sign in with a code
+
+After your email and password, enter the 6-digit code from your authenticator app and click **Verify**.
+
+Tick **Remember this device for 30 days** to skip the code in this browser for 30 days. Your trusted browsers are listed in your profile under **Security**, where you can revoke them one by one or all at once.
+
+## Sign in with a recovery code
+
+If you can't reach your authenticator app, click **Use a recovery code** and enter one of the codes you saved. Each code works once.
+
+Your profile under **Security** shows how many recovery codes you have left.
+
+## Generate new recovery codes
+
+In your profile under **Security**, click **Generate new codes** and confirm with your password. Your old codes stop working immediately. Save the new codes, they are shown only once.
+
+## Switch to a new authenticator app
+
+For a new phone or a different app:
+
+1. In your profile under **Security**, click **Set up a new authenticator app**.
+2. Confirm with your password and a code from your current app. If you signed in with a recovery code, your password is enough.
+3. mogenius removes your current app, your recovery codes, and your trusted browsers, and logs you out everywhere.
+4. At your next sign-in, set up the new app as described in [Set up your authenticator app](#set-up-your-authenticator-app).
+
+If you lost your phone, sign in with a recovery code first and then switch to the new app.
+
+## mogenius CLI and MCP clients
+
+[`mocli`](/cli/installation) and [MCP clients](/ai/mcp-server) sign in through your browser, so the browser asks for your code as part of the sign-in.
+
+[API keys](/workspaces/mogenius-API) work independently of your sign-in and need no code.
