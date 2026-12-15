@@ -22,9 +22,68 @@ Creating a sandbox starts from a [template](/agent-sandbox/templates). You choos
 Once a sandbox is running you can:
 
 - **Open a terminal** — an interactive shell straight to the sandbox in your browser.
-- **Connect over SSH** — copy the SSH command to attach your local tools or an agent to the sandbox.
+- **Connect over SSH** — copy the SSH command to attach your local tools or an agent to the sandbox. See [Connect over SSH](#connect-over-ssh).
 - **Move files** — upload and download files to and from the sandbox.
 - **Expose ports** — reach a service running inside the sandbox through a preview link.
+
+## Connect over SSH
+
+Every running sandbox is reachable with a plain `ssh` command. Anything that speaks SSH works against it: `scp`, `sftp`, VS Code Remote-SSH, JetBrains Gateway, or a coding agent on your machine. The connection is tunnelled through the mogenius platform, signed in with your mogenius account, and works with any sandbox image.
+
+### Set up your machine
+
+Install [`mocli`](/cli/installation), sign in with `mocli login`, and run once:
+
+```bash
+mocli setup-ssh
+```
+
+This adds a managed block to `~/.ssh/config` that routes every host ending in `.mogenius` through `mocli`.
+
+### Connect
+
+In the **Sandboxes** list, **Copy SSH command** puts the command for that sandbox on your clipboard:
+
+```bash
+ssh pod.<sandbox>.<namespace>.<cluster>.mogenius
+```
+
+From the CLI, `mocli` builds the host for you and sets up `~/.ssh/config` on first use:
+
+```bash
+# SSH into a sandbox (a stopped sandbox is started first)
+mocli sandbox ssh my-box
+
+# Open the sandbox in VS Code Remote-SSH, at /workspace
+mocli sandbox code my-box
+
+# Create a new sandbox and connect over SSH in one step
+mocli sandbox enter --ssh
+```
+
+### Files, ports, and sessions
+
+The sandbox host behaves like any SSH host:
+
+```bash
+# Copy files
+scp ./data.csv pod.<sandbox>.<namespace>.<cluster>.mogenius:/workspace/
+
+# Reach a port of the sandbox on your machine
+ssh -L 8080:localhost:8080 pod.<sandbox>.<namespace>.<cluster>.mogenius
+```
+
+A named terminal session keeps running when you disconnect. Reconnect under the same name to pick it up again, scrollback included:
+
+```bash
+mocli sandbox ssh my-box --session dev
+```
+
+While `mocli sandbox ssh` is connected, it renews the sandbox's TTL. For long work in VS Code, create the sandbox with a longer `--ttl` or with `--keep`.
+
+### Access
+
+Organization admins can connect to every sandbox. Everyone else needs the editor role in a workspace that contains the sandbox's namespace.
 
 ## Stop or delete
 
@@ -33,15 +92,23 @@ Once a sandbox is running you can:
 
 ## From the CLI
 
-`mocli` can create a sandbox, list the ones you have, and drop you straight into one:
+`mocli` creates a sandbox and drops you straight into it, or manages named sandboxes one by one:
 
 ```bash
-# Create a sandbox and jump into it
-mocli sandbox create
+# Create a sandbox and jump into a shell
+mocli sandbox enter
+
+# Create a named sandbox to connect to later
+mocli sandbox create my-box
 
 # List your sandboxes
 mocli sandbox list
+
+# Open a shell in a sandbox
+mocli sandbox shell my-box
 ```
+
+Leaving an `enter` shell stops the sandbox and keeps its workspace volume. See [CLI commands](/cli/commands#sandboxes) for the full set.
 
 See the [mogenius CLI](/cli/overview) for installation and how contexts select the cluster and workspace you act on.
 
