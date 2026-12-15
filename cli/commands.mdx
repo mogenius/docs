@@ -134,6 +134,59 @@ mocli shell my-pod -c app -n acme-staging
 
 `mocli exec` is an alias for `mocli shell`.
 
+## SSH access
+
+Reach any workload on a mogenius platform connection with a plain `ssh` command — and with it `scp`, `sftp`, and IDEs such as VS Code Remote-SSH or JetBrains Gateway. Sessions are tunnelled through the platform and signed in with your `mocli` login, so they work with any container image.
+
+Set it up once:
+
+```bash
+mocli setup-ssh
+```
+
+This adds a managed block to `~/.ssh/config` that routes every host ending in `.mogenius` through `mocli ssh-proxy`. Run it again after moving the `mocli` binary to update the block; `--print` shows the block instead of writing it.
+
+Then connect:
+
+```bash
+# Workload, namespace, cluster
+ssh my-app.acme-staging.prod.mogenius
+
+# Name the kind when several resources share a name (pod, deploy, svc, sts, ds)
+ssh deploy.my-app.acme-staging.prod.mogenius
+
+# Pick a container in a multi-container pod with the username
+ssh sidecar@my-app.acme-staging.prod.mogenius
+
+# Add the organization when the cluster name exists in several
+ssh my-app.acme-staging.prod.acme.mogenius
+
+# Copy a file, forward a port
+scp ./dump.sql my-app.acme-staging.prod.mogenius:/tmp/
+ssh -L 5432:localhost:5432 my-app.acme-staging.prod.mogenius
+```
+
+The host follows this pattern:
+
+```
+[<container>@][<kind>.]<workload>.<namespace>.<cluster>[.<org>].mogenius
+```
+
+Cluster and organization are matched by name in lowercase with dashes, so `My Cluster` becomes `my-cluster`.
+
+For a container whose image ships without a shell, the username `mogenius-debug` attaches a debug container to the pod:
+
+```bash
+ssh mogenius-debug@my-app.acme-staging.prod.mogenius
+```
+
+Organization admins can connect to every workload. Everyone else needs the editor role in a workspace that contains the namespace. `mocli` picks that workspace for you; to name it, set `--workspace` in a `ProxyCommand` of your own:
+
+```
+Host *.team-a.prod.mogenius
+  ProxyCommand mocli ssh-proxy --workspace team-a %h
+```
+
 ## Viewing logs
 
 Stream or fetch logs from pods and jobs:
@@ -181,14 +234,43 @@ mocli wait pod/my-pod --for=delete -n acme-staging
 Create and manage [Agent Sandboxes](/agent-sandbox/overview) — isolated, ephemeral environments for running agent-generated code — straight from the terminal:
 
 ```bash
-# Create a sandbox and jump into it
-mocli sandbox create
+# Create a sandbox and jump into a shell
+mocli sandbox enter
+
+# Connect over SSH, or open VS Code Remote-SSH
+mocli sandbox enter --ssh
+mocli sandbox enter --code
+
+# Choose a template and a lifetime in minutes
+mocli sandbox enter --profile python --ttl 240
+
+# Delete the sandbox on exit
+mocli sandbox enter --rm
+```
+
+Leaving an `enter` shell stops the sandbox and keeps its workspace volume; an unused sandbox is removed when its TTL (120 minutes by default) runs out.
+
+Manage named sandboxes one by one:
+
+```bash
+# Create a sandbox to connect to later; --keep makes it permanent
+mocli sandbox create my-box --keep
 
 # List your sandboxes
 mocli sandbox list
+
+# Connect: shell, SSH, or VS Code Remote-SSH
+mocli sandbox shell my-box
+mocli sandbox ssh my-box
+mocli sandbox code my-box
+
+# Stop (keeps the volume), start, delete
+mocli sandbox stop my-box
+mocli sandbox start my-box
+mocli sandbox delete my-box
 ```
 
-See [Using sandboxes](/agent-sandbox/using-sandboxes) for the full workflow.
+Sandboxes live in the `agent-sandbox` namespace unless `-n` names another one. See [Using sandboxes](/agent-sandbox/using-sandboxes) for the full workflow and [Connect over SSH](/agent-sandbox/using-sandboxes#connect-over-ssh) for SSH access.
 
 ## Shell autocompletion
 
